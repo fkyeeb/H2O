@@ -18,13 +18,13 @@
 
 
 # Overview
-`h2o` is a large-scale gene-family-expansion-aware homolog to ortholog trees command-line tool, for plant phylogenomics. Large-scale gene family expansions (GFE) include whole-genome duplications, segmental duplications, etc. The tool can infer orthology from homologous phylogenetic trees, calculate gene duplication counts, and most importantly, **reduce erroneous orthology inference in clades with large-scale GFEs**. Large-scale GFEs tend to associate with high levels of gene tree discordance, and `h2o` is designed to reduce the discordance created from erroneous orthology inference associated with GFEs.
+`h2o` is a large-scale gene-family-expansion-aware homolog to ortholog trees command-line tool, for plant phylogenomics. Large-scale gene family expansions (GFE) include whole-genome, chromosomal, and segmental duplications, etc. The tool can infer orthology from homologous phylogenetic trees, calculate gene duplication counts, and most importantly, **reduce erroneous orthology inference in clades with large-scale GFEs**. Large-scale GFEs tend to associate with high levels of gene tree discordance, and `h2o` incorporates two special phylogenetic data filtering methods to reduce the discordance created from erroneous orthology inference associated with GFEs.
 
-`h2o` is easy to install with no dependencies and only takes a few minutes to process tens of thousands of trees with > 50 tips. It has the functionality of both Yang and Smith (2014) and [phyparts](https://bitbucket.org/blackrim/phyparts/src/master/) duplication command, enable orthology inference and gene duplication mapping within one software. It also outputs a list of paralog pairs that were duplicated at each node in a consensus "species" tree, which can be used to identify large-scale GFE events with highlighted Ks distributions.
+`h2o` is easy to install with no dependencies and only takes a few minutes to process tens of thousands of trees with > 50 tips. It also outputs a list of paralog pairs that were duplicated at each node in a consensus "species" tree, which can be used to identify large-scale GFE events with **node-partitioned Ks distributions**.
 
 `h2o` also includes other helpful subcommands for phylogenomics including `bp2pie`/`phyparts2pie` (converting bp or phyparts conflict results to formats for plotting) and `rmtips` (remove all instances of selected tips from a folder of trees).
 
-The study introducing `h2o` is submitted for peer review.
+Details of `h2o` and evaluation of the tool with simulated and empirical datasets are avaible in this [preprint](https://doi.org/10.64898/2026.11.20.768191).
 
 # Installation
 Installation should work the same way on macOS, Linux, and Windows. You can either install with PyPI or from the source.
@@ -65,27 +65,27 @@ This package only requires Python version >= 3.8 to run, and no extra Python lib
 **The detailed tutorial of each subcommand of `h2o` is [here](tutorials/tutorial.md).** The content below provides some example workflows for different user scenarios.
 
 > [!TIP]
-> `h2o` orthology inference requires homolog trees to have **monophyletic outgroup(s)** to be processed. A grade is fine but they cannot be polyphyletic. It will skip the tree and print out error messages if a homolog tree does not have monophyletic outgroup(s). Consider cleaning your dataset if most of your outgroups are not monophyletic.
+> `h2o` orthology inference requires homolog trees to have **monophyletic outgroup(s)** to be processed. A grade is fine but they cannot be polyphyletic. It will skip the tree and print out error messages if a homolog tree does not have monophyletic outgroup(s). Consider cleaning your dataset if most of your outgroups are polyphyletic in the homolog trees.
 
 ## Example workflows
 
 ### 1. *Main workflow* - reducing gene tree discordance created from erroneous orthology inference associated with large-scale GFEs
 
-**User scenario**: I have a plant phylogenomic dataset either with known large-scale GFE event(s) or potentially have them, and these events are correlated with gene tree discordance. It is difficult to resolve the relationships right after GFE events, and I would like to explore alternative relationships.
+**User scenario**: I have a plant phylogenomic dataset either with known large-scale GFE event(s) or potentially have them, and these events are associated with gene tree discordance. It is difficult to resolve the relationships following GFE events, and I would like to explore alternative relationships.
 
-`h2o` employs two approaches to reduce gene tree conflicts induced by large-scale GFEs:
+`h2o` employs two data filtering approaches to reduce gene tree conflicts induced by large-scale GFEs:
 1. Remove taxa that no longer retain both gene copies generated from gene duplications - modified trees are subsequently referred to as <u>*pruned*</u>
 2. Select homolog trees that show the gene duplication from large-scale GFE, and only use ortholog trees from these homologs for species tree inference - selected ortholog trees are subsequently referred to as <u>*GFE*</u> trees
 
 ![drawio](tutorials/main_workflow.drawio.svg)
 
-`h2o map_dupl` not only maps gene duplications but also outputs a list of paralog pairs that were duplicated at specific nodes and can be used to plot highlighted Ks distributions. Ks calculations are not included in `h2o` but there are many existing scripts and tools that can do it.
+`h2o map_dupl` not only maps gene duplications but also outputs a list of paralog pairs that were duplicated at specific nodes and can be used to plot highlighted Ks distributions. Ks calculations are not included in `h2o` yet but there are many existing scripts and tools that can do it. Our next step is to incorporate Ks distribution plotting directly into `h2o`.
 
-This workflow will produce 4 different sets of ortholog trees (purple box) as in the table below. **Both approaches to reduce gene tree conflict remove a lot of data from the trees.** We highly recommend users compare the consensus "species" tree produced from each set of orthologs and the gene tree conflict results to select the best supported consensus tree inferred from your dataset, as shown in the flowchart below. By <u>*more support*</u>, we mean less gene tree discordance. **Nodes with high levels of gene tree discordance can still have an ASTRAL posterior probability of 1**. The steps enclosed by dashed lines are optional.
+This workflow will produce 4 different sets of ortholog trees (purple box) as in the table below. **Both approaches to reduce gene tree conflict remove a lot of data from the trees.** We highly recommend users compare the consensus "species" tree produced from each set of orthologs and the gene tree conflict results to select the best supported consensus tree inferred from your dataset, as shown in the flowchart below. By <u>*more support*</u>, we mean less gene tree discordance. Our results in the [preprint](https://doi.org/10.64898/2026.11.20.768191) has shown that Pruned x GFE Ortholog Trees almost always have the lowest discordance. **Nodes with high levels of gene tree discordance can still have an ASTRAL posterior probability of 1**. The steps enclosed by dashed lines are optional.
 
 |  | unpruned |  pruned |
 |------|---|---|
-| No GFE selection | Ortholog Trees | Pruned Ortholog Trees |
+| No GFE selection | Unfiltered Ortholog Trees | Pruned Ortholog Trees |
 | GFE | GFE Ortholog Trees | Pruned x GFE Ortholog Trees |
 
 The purpose is to explore a better hypothesis for the relationships after large-scale GFE events. While `h2o` removes data from the trees and reduces gene tree conflict, it can cause more nested relationships to be less supported. 
@@ -96,15 +96,12 @@ The purpose is to explore a better hypothesis for the relationships after large-
 
 Details of the subcommands and example external software mentioned are in this [tutorial](tutorials/tutorial.md).
 
-> [!TIP]
-> In the study that introduces `h2o`, we demonstrated that Pruned x GFE Ortholog Trees maybe have the least amount of gene tree conflict associated with large-scale GFEs, although some distant relationships might be less supported due to the reduction of data.
-
 ### 2. Exploring gene duplications and gene copy losses after large-scale GFE
 
 **User scenario**: I would like to explore the patterns of gene duplications in my plant phylogenomic dataset and gene copy losses after large-scale GFE events.
 
 > [!NOTE]
-> The consensus tree topology is going to affect the counts. If you are exploring different phylogenetic hypotheses with the main workflow, you may want to use the best-supported topology here.
+> The consensus tree topology may affect the counts. If you are exploring different phylogenetic hypotheses with the main workflow, you may want to use the best-supported topology here.
 
 ![drawio](tutorials/dup_workflow.drawio.svg)
 
@@ -122,7 +119,7 @@ This workflow is the first step of the main workflow. Although `infer_ortho` is 
 
 If you have used `h2o` in your work, please cite:
 
-Feng, K., Gaynor, M. L., and Smith, S. A. Improving detection in large-scale gene family expansions and associated phylogenomic inferences in Ericales and Caryophyllales. *In review*.
+Feng, K, Gaynor, ML, and Smith, SA. *H<sub>2</sub>O*: Improving Detection in Large-Scale Gene Family Expansions and Associated Phylogenomic Inferences. *bioRxiv* 2026.11.20.768191. https://doi.org/10.64898/2026.11.20.768191
 
 # References
 

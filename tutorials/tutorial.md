@@ -39,13 +39,13 @@
 
 `h2o` is designed for plant phylogenomic datasets that have large-scale GFEs, but is also compatible with clades without them. Datasets that assume single-copy genes are not compatible.
 
-`h2o` employs two approaches to reduce gene tree conflicts induced by large-scale GFEs:
+`h2o` employs two phylogenetic data filtering approaches to remmove hidden paralogs and reduce gene tree conflicts induced by large-scale GFEs:
 1. Remove taxa that no longer retain both gene copies generated from gene duplications - subsequently refer to as <u>*pruning*</u>  - implemented in [`infer_ortho`](#1-orthology-inference---h2o-infer_ortho)
 2. Select homolog trees that show the gene duplication from selected large-scale GFE event, and extract ortholog trees from these homologs for species tree inference - implemented in [`extract_gfe_trees`](#3-extracting-trees-that-shows-gene-duplication-at-gfe-events---h2o-extract_gfe_trees)
 
 Most of the subcommands are not independent of each other. They usually require some results from the previous steps. If you are unsure what subcommands to use, the [README](README.md) file has some example workflows for the package.
 
-There is a tiny subset of Ericales phylotranscriptomic dataset (Carruthers et al. 2024) in the `example_data` folder. The following tutorial runs on this example dataset.
+There is a small subset of Ericales phylotranscriptomic dataset (Carruthers et al. 2024) in the `example_data` folder. The following tutorial runs on this example dataset.
 
 # 1. Orthology Inference - `h2o infer_ortho`
 
@@ -57,7 +57,7 @@ The detailed steps of this subcommand:
 3. If *pruning* is not disabled, the processed homolog trees go through *pruning* (unpruned trees are also kept unless specified).
 4. The processed homolog trees are split at the duplication nodes into ortholog trees.
 
-Although it is similar to ortholog inference methods in Yang and Smith (2014), it is not the same as any of the 4 methods. `h2o infer_ortho` requires monophyletic outgroups in the tree and does not keep any tree without outgroups.
+Although it is similar to ortholog inference methods in Yang and Smith (2014), it is not the same as any of the 4 methods. `h2o infer_ortho` requires monophyletic outgroups in the tree and does not keep any tree without outgroups. For more comparison of `h2o` to Yang and Smith (2014) and ASTRAL-Pro, see [preprint](https://doi.org/10.64898/2026.11.20.768191).
 
 Examples for `infer_ortho`:
 
@@ -132,7 +132,7 @@ Now that we have processed all the trees, we can count the gene duplications at 
 
 For mapping the gene duplications onto the consensus "species" tree, `h2o` is more conservative than  `phyparts`, so the counts might appear to be lower. For a gene duplication node A in a homolog tree to match with a node B in the consensus tree, the ingroup tips of the node A have to be the same or a subset of node B; and the outgroup tips of node A in the homolog tree have to be the same or a subset of that of node B in the consensus tree. If there are more than one possible matches for node B, the most nested node is the match. Since `h2o` is more conservative in terms of mapping, you may find a lot of gene duplications are listed as "n/a" in the output `duplication_counts.tsv`, as they are not matched with any node in the consensus tree, potentially due to gene tree conflict or dirty data.
 
-`map_dupl` provides more detailed results for gene duplications in various TSV files compared to `phyparts`. It also implements an incomplete-lineage-sorting (ILS) correction for gene duplication counts (explained in the `h2o` manuscript) that corrects for potential ILS coincides with the duplications.
+`map_dupl` provides more detailed results for gene duplications in various TSV files compared to `phyparts`. It also implements an duplicate-lineage discordance (DLD) correction for gene duplication counts (details see [preprint](https://doi.org/10.64898/2026.11.20.768191)) that provides alternative duplication mapping when the two duplicated clades do not map to the same node in the consensus species tree.
 
 ## 2.1 Input
 This command requires that you have already run `h2o infer_ortho` because all the gene duplication inference for individual homolog trees was done in the `infer_ortho` command. `map_dupl` just summarizes all the information based on the provided consensus tree. 
@@ -183,7 +183,7 @@ h2o map_dupl -t processed_trees -s other_output/ERIC_ASTRAL_rooted_unpruned.tre
 
 ## 2.3 Output
 Without specifying a different output directory, a folder named `other_output/` will be created. Inside the folder, there will be:
-- `duplication_counts*.tsv` - gene duplication counts for *unpruned* and *processed* homolog clusters. There will be two files, one is counts without ILS correction and one is with ILS correction. Counts for each node in each homolog cluster are listed separately. The tab-delimited file will look something like this:
+- `duplication_counts*.tsv` - gene duplication counts for *unpruned* and *processed* homolog clusters. There will be two files, one is counts without DLD correction and one is with DLD correction. Counts for each node in each homolog cluster are listed separately. The tab-delimited file will look something like this:
 
   | tree | 0 | 1 | 2 | 3 | 4 | 5 | ... | n/a |
   |------|---|---|---|---|---|---|---|---|
@@ -193,13 +193,13 @@ Without specifying a different output directory, a folder named `other_output/` 
   | ... |
   
   It summarizes all the gene duplications at each node of each homolog tree. The first column is the name of the homolog tree without `.tre`. The first row is the node numbers in the consensus tree, the same node numbers in `consensus_tree_numbered.tre`. The last column "n/a" lists the number of gene duplications that are not matched with any node in the consensus tree, likely due to gene tree conflict.
-- `consensus_tree_numbered.tre` - There are three trees inside this newick tree file. The first tree has node numbers as node labels; the second tree has the sum of gene duplications of all homolog trees at each node as node labels, without ILS correction; the third tree has the sum of gene duplications of all homolog trees at each node as node labels, with ILS correction.
-- `ks_pairs*.tsv` - if you specified a `id2sp_file` with your run, two paralog pairs files will be in the output, one without ILS correction, one with ILS correction. Each line is `node_number<tab>cluster_name<tab>paralog_pair`. The pairs are tip names separated by comma.
+- `consensus_tree_numbered.tre` - There are three trees inside this newick tree file. The first tree has node numbers as node labels; the second tree has the sum of gene duplications of all homolog trees at each node as node labels, without DLD correction; the third tree has the sum of gene duplications of all homolog trees at each node as node labels, with DLD correction.
+- `ks_pairs*.tsv` - if you specified a `id2sp_file` with your run, two paralog pairs files will be in the output, one without DLD correction, one with DLD correction. Each line is `node_number<tab>cluster_name<tab>paralog_pair`. The pairs are tip names separated by comma.
 
 # 3. Extracting trees that show gene duplications at GFE events - `h2o extract_gfe_trees`
 This subcommand gathers the names of homolog trees that show gene duplications at the node of *large-scale GFE events**. Then it extracts the ortholog trees inferred from these homolog trees and concatenates them into a file that is ready for ASTRAL input.
 
-**Large-scale GFE events should be supported by multiple pieces of evidence, not simply from elevated gene duplication counts at nodes. As examples in Yang et al. (2018) and Feng et al. (2024), large-scale GFEs are supported by Ks distributions, chromosome counts, and elevated gene duplication counts. More specifically, we recommend highlighted Ks distributions that we presented in the `h2o` manuscript.*
+**Large-scale GFE events should be supported by multiple pieces of evidence, not simply from elevated gene duplication counts at nodes. As examples in Yang et al. (2018) and Feng et al. (2024), large-scale GFEs are supported by Ks distributions, chromosome counts, and elevated gene duplication counts. More specifically, we recommend node-partitioned Ks distributions that we presented in the `h2o` manuscript.*
 
 > [!TIP]
 > If your dataset has multiple GFE events and they all correlate with elevated gene tree conflicts in separate parts of the tree, you would need to deal will each event separately, i.e. running this subcommand for each of them.
@@ -247,7 +247,7 @@ This subcommand records and maps gene copy loss after large-scale GFE events. It
 ## 4.1 Input
 This command requires the *unpruned* `*_rooted_processed.tre` from `infer_ortho` command, `duplication_counts.tsv` and `consensus_tree_numbered.tre` from `map_dupl` command. It also requires *known large-scale GFE events**.
 
-**Large-scale GFE events should be supported by multiple pieces of evidence, not simply from elevated gene duplication counts at nodes. As examples in Yang et al. (2018) and Feng et al. (2024), large-scale GFEs are supported by Ks distributions, chromosome counts, and elevated gene duplication counts. More specifically, we recommend highlighted Ks distributions that we presented in the `h2o` manuscript.*
+**Large-scale GFE events should be supported by multiple pieces of evidence, not simply from elevated gene duplication counts at nodes. As examples in Yang et al. (2018) and Feng et al. (2024), large-scale GFEs are supported by Ks distributions, chromosome counts, and elevated gene duplication counts. More specifically, we recommend node-partitioned Ks distributions that we presented in the `h2o` manuscript.*
 
 ## 4.2 How to run
 
@@ -260,7 +260,7 @@ This command requires the *unpruned* `*_rooted_processed.tre` from `infer_ortho`
 | `-d` | `--duplication_counts_dir` | No | Duplication counts directory, default is `other_output` directory in the current directory* |
 | `-od` | `--output_directory` | No | Output directory, default is creating the `other_output/` directory in the current directory, create if not exist |
 | `-f` | `--id2sp_file` | No | one sample each line, sample_name`<tab>`species_name. Tips are in this format: `sample_name@sequence_id` |
-| `-ils` | `--ils_correction` | No | Flag to use ILS corrected tree, default is using the one without ILS correction |
+| `-dld` | `--dld_correction` | No | Flag to use DLD corrected tree, default is using the one without DLD correction |
 
 **If the directory `duplication_counts*.tsv` and `consensus_tree_numbered*.tre` are currently not in `other_output/`, please specify the location of the folder with `-f`.*
 

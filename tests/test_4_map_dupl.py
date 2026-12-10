@@ -48,7 +48,7 @@ def test_map_dupl():
             if "dup_bl" in line:
                 assert line == 'dup_bl\t0\t0\t0\t3\t0\t0\t0\t\n'
                 break
-    with open('tests/test_data/map_dupl_output/duplication_counts_ils_corrected.tsv', 'r') as f:
+    with open('tests/test_data/map_dupl_output/duplication_counts_dld_corrected.tsv', 'r') as f:
         lines = f.readlines()
         for line in lines:
             if "dup_loss" in line:
@@ -87,9 +87,9 @@ def test_map_dupl_ks():
     )
     map_duplications.main(args)
 
-    with open('tests/test_data/map_dupl_ks_output/ks_pairs_ils_corrected.tsv', 'r') as f:
+    with open('tests/test_data/map_dupl_ks_output/ks_pairs_dld_corrected.tsv', 'r') as f:
         lines = f.readlines()
-        assert lines[3] == "4	dup_ils	a@123,a@345\n"
+        assert lines[3] == "4	dup_dld	a@123,a@345\n"
 
     shutil.rmtree('tests/test_data/map_dupl_ks_output')
     shutil.rmtree('tests/test_data/processed_trees_id')

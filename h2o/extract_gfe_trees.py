@@ -17,9 +17,9 @@ def cat_n_run_bash(gfe_trees, processed_tree_folder, output_directory, pruning, 
             f.write("#!/bin/bash\n\n")
             for i, tree in enumerate(gfe_trees):
                 if i == 0:
-                    f.write("cat " + processed_tree_folder + pruning + "/" + tree + "*ortho*.tre > " + output_directory + "ASTRAL_in_" + pruning + "_gfe" + tree_file_ending + ".tre\n")
+                    f.write("cat " + processed_tree_folder + pruning + "/" + tree + "_ortho*.tre > " + output_directory + "ASTRAL_in_" + pruning + "_gfe" + tree_file_ending + ".tre\n")
                 else:
-                    f.write("cat " + processed_tree_folder + pruning + "/" + tree + "*ortho*.tre >> " + output_directory + "ASTRAL_in_" + pruning + "_gfe" + tree_file_ending + ".tre\n")
+                    f.write("cat " + processed_tree_folder + pruning + "/" + tree + "_ortho*.tre >> " + output_directory + "ASTRAL_in_" + pruning + "_gfe" + tree_file_ending + ".tre\n")
         run_shell_command("bash " + output_directory + "cat_" + pruning + "_gfe_trees.sh")  
         return True
     else:

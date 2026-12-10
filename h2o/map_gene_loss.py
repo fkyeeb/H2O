@@ -16,7 +16,7 @@ from h2o import tree_reader as t
 import sys
 import time
 
-def get_missing_tips(dup_tree,leaf_cache,gfe_tips_dict,gfe_nodes,ils,gfe_sis_dict):
+def get_missing_tips(dup_tree,leaf_cache,gfe_tips_dict,gfe_nodes,dld,gfe_sis_dict):
     """
     if node is a dup node, if deepest_dup_parent is gfe, get missing tips of both child nodes compared to itself
     this is counting gene loss following parsimony, in case missing tips are counted twice
@@ -25,7 +25,7 @@ def get_missing_tips(dup_tree,leaf_cache,gfe_tips_dict,gfe_nodes,ils,gfe_sis_dic
     :param [dict] leaf_cache: dictionary with node numbers as keys and set(tips) as values
     :param [dict] gfe_tips_dict: dictionary with gfe node numbers as keys and tips [set(ingroup_tips),set(outgroup_tips)] as values
     :param [list] gfe_nodes: list of gfe node numbers in this tree
-    :param [bool] ils: flag indicating whether ILS corrected tree is used
+    :param [bool] dld: flag indicating whether dld corrected tree is used
     :param [dict] gfe_sis_dict: dictionary with gfe node numbers as keys and set(tips) as values for their sister nodes
     """
     all_dup_tips = leaf_cache["0"]
@@ -51,14 +51,14 @@ def get_missing_tips(dup_tree,leaf_cache,gfe_tips_dict,gfe_nodes,ils,gfe_sis_dic
                             if len(node_missing_tips) > 0:
                                 missing_tips.append(node_missing_tips)
                                 gfe_node_output.append(gfe_node)
-                elif ils:
+                elif dld:
                     sis_tips = gfe_sis_dict[gfe_node]
-                    dup_ils_tips = dup_tips - sis_tips
-                    if dup_ils_tips <= gfe_tips and other_dup_tips <= gfe_other_tips:
+                    dup_dld_tips = dup_tips - sis_tips
+                    if dup_dld_tips <= gfe_tips and other_dup_tips <= gfe_other_tips:
                         for child in node.children:
-                            child_ils_tips = set(leaf_cache[child.cache_label]) - sis_tips
-                            if len(child_ils_tips) >= 2:
-                                node_missing_tips = gfe_tips - child_ils_tips
+                            child_dld_tips = set(leaf_cache[child.cache_label]) - sis_tips
+                            if len(child_dld_tips) >= 2:
+                                node_missing_tips = gfe_tips - child_dld_tips
                                 if len(node_missing_tips) > 0:
                                     missing_tips.append(node_missing_tips)
                                     gfe_node_output.append(gfe_node)
@@ -111,12 +111,12 @@ def main(args):
         print("Error: gfe node numbers must be integers.")
         sys.exit(2)
 
-    ils = args.ils_correction
+    dld = args.dld_correction
     default_dup_dir = "other_output/"
     duplication_counts_dir = check_path(args.duplication_counts_dir,default_path=default_dup_dir,error_if_not_exists=True)
 
-    if ils:
-        duplication_counts_file = check_path(duplication_counts_dir + "duplication_counts_ils_corrected.tsv",is_folder=False,error_if_not_exists=True)
+    if dld:
+        duplication_counts_file = check_path(duplication_counts_dir + "duplication_counts_dld_corrected.tsv",is_folder=False,error_if_not_exists=True)
     else:
         duplication_counts_file = check_path(duplication_counts_dir + "duplication_counts.tsv",is_folder=False,error_if_not_exists=True)
     numbered_tree_file = check_path(duplication_counts_dir + "consensus_tree_numbered.tre",is_folder=False,error_if_not_exists=True)
@@ -141,7 +141,7 @@ def main(args):
     for gfe_node in gfe_nodes:
         tips = sp_tree_leaf_cache[gfe_node]
         gfe_tips_dict[gfe_node] = [tips,all_sp_tree_tips - tips]
-    if ils:
+    if dld:
         for node in numbered_tree.iternodes():
             if node.label in gfe_nodes:
                 sister = get_sister(node)
@@ -158,8 +158,8 @@ def main(args):
     
     with open(duplication_counts_file,"r") as f:
         f.readline()
-        if ils:
-            f.readline() # use the third ils corrected tree
+        if dld:
+            f.readline() # use the third dld corrected tree
         for line in f:
             splt = line.strip().split("\t")
             tree_name = splt.pop(0)
@@ -186,7 +186,7 @@ def main(args):
         
         leaf_cache = precompute_leaf_names_number_nodes(tree,id2sp=id2sp)
         gfe_node_in_this_tree = gene_loss_per_tree[tree_name]["gfe_node_in_this_tree"]
-        missing_tips,gfe_node_output = get_missing_tips(tree,leaf_cache,gfe_tips_dict,gfe_node_in_this_tree,ils,gfe_sis_dict)
+        missing_tips,gfe_node_output = get_missing_tips(tree,leaf_cache,gfe_tips_dict,gfe_node_in_this_tree,dld,gfe_sis_dict)
         gene_loss_nodes,gene_loss_tips = map_gene_loss(missing_tips,sp_tree_leaf_cache)
         gene_loss_per_tree[tree_name]["gene_loss_nodes"] = gene_loss_nodes
         gene_loss_per_tree[tree_name]["gene_loss_tips"] = gene_loss_tips

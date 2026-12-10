@@ -33,7 +33,7 @@ def number_all_nodes(tree,output_folder):
 
     tf = open(output_folder + "consensus_tree_numbered.tre", 'w')
     tsv_file = open(output_folder + "duplication_counts.tsv", 'w')
-    tsv_c_file = open(output_folder + "duplication_counts_ils_corrected.tsv", 'w')
+    tsv_c_file = open(output_folder + "duplication_counts_dld_corrected.tsv", 'w')
     tsv_file.write("tree\t")
     tsv_c_file.write("tree\t")
     
@@ -69,7 +69,7 @@ def map_dup(dup_tree,dup_node_counts,dup_node_counts_corrected,sp_tree_leaf_cach
     previous_count = dup_node_counts.copy()
     previous_count_corrected = dup_node_counts_corrected.copy()
     ks_pairs = []
-    ks_pairs_ils = []
+    ks_pairs_dld = []
     
     # Pre-compute leaf names to avoid repeated lvsnms() calls
     leaf_cache = precompute_leaf_names_number_nodes(dup_tree,id2sp=id2sp)
@@ -112,7 +112,7 @@ def map_dup(dup_tree,dup_node_counts,dup_node_counts_corrected,sp_tree_leaf_cach
                     tips = set(leaf_cache[child.cache_label]) 
                     child_tips.append(tips)
             
-            # ILS correction
+            # dld correction
             best_match_children =  sp_tree_parent2children[best_match]
             dup_children_tips = []
             best_match_corrected = best_match
@@ -162,7 +162,7 @@ def map_dup(dup_tree,dup_node_counts,dup_node_counts_corrected,sp_tree_leaf_cach
                         for gene2 in pairs[1]:
                             combine = gene1 + "," + gene2
                             ks_pairs.append([int(best_match),cluster,combine])
-                            ks_pairs_ils.append([int(best_match_corrected),cluster,combine])
+                            ks_pairs_dld.append([int(best_match_corrected),cluster,combine])
         
     # Write to file using provided file handle
     if id2sp:
@@ -177,7 +177,7 @@ def map_dup(dup_tree,dup_node_counts,dup_node_counts_corrected,sp_tree_leaf_cach
     tsv_file.write("\n")
     tsv_c_file.write("\n")
 
-    return dup_node_counts,dup_node_counts_corrected,ks_pairs,ks_pairs_ils
+    return dup_node_counts,dup_node_counts_corrected,ks_pairs,ks_pairs_dld
 
 def main(args):
     """
@@ -209,7 +209,7 @@ def main(args):
         tsv_c_file) = number_all_nodes(sp_tree, output_folder)
         
         ks_pairs = []
-        ks_pairs_ils_corrected = []
+        ks_pairs_dld_corrected = []
         if id2sp:
             tree_file_ending = "_rooted_processed_id.tre"
         else:
@@ -219,12 +219,12 @@ def main(args):
                 with open(processed_tree_folder + tree_file, "r") as f:
                     dup_tree = t.read_tree_string(f.readline().strip())
                     (dup_node_counts, dup_node_counts_corrected, 
-                    ks_pairs_extend, ks_pairs_ils_extend) = map_dup(
+                    ks_pairs_extend, ks_pairs_dld_extend) = map_dup(
                     dup_tree, dup_node_counts, dup_node_counts_corrected, 
                     sp_tree_leaf_cache, tsv_file, tsv_c_file, tree_file, 
                     sp_tree_parent2children,id2sp)
                     ks_pairs.extend(ks_pairs_extend)
-                    ks_pairs_ils_corrected.extend(ks_pairs_ils_extend)
+                    ks_pairs_dld_corrected.extend(ks_pairs_dld_extend)
 
         tsv_file.close()
         tsv_c_file.close()
@@ -238,10 +238,10 @@ def main(args):
                     data[0] = str(data[0])
                     file.write("\t".join(data) + "\n")
 
-            ks_pairs_ils_corrected.sort(key=lambda x: (x[0], x[1]))
-            with open(output_folder + "ks_pairs_ils_corrected.tsv", 'w') as file:
+            ks_pairs_dld_corrected.sort(key=lambda x: (x[0], x[1]))
+            with open(output_folder + "ks_pairs_dld_corrected.tsv", 'w') as file:
                 file.write("node\tcluster\tks_pair\n")
-                for data in ks_pairs_ils_corrected:
+                for data in ks_pairs_dld_corrected:
                     data[0] = str(data[0])
                     file.write("\t".join(data) + "\n")
 
